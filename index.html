@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Agalar Depo" />
+  <meta name="theme-color" content="#0D2137" />
+  <title>Agalar Tarım Depo Merkez</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo-badge">
+        <span class="wheat-left">🌾</span>
+        <div class="mini-silo">
+          <div class="mini-dome"></div>
+          <div class="mini-body"><div class="mini-win"><div class="mini-fill"></div></div></div>
+          <div class="mini-base"></div>
+        </div>
+        <span class="wheat-right">🌾</span>
+      </div>
+      <div class="header-titles">
+        <h1>AGALAR TARIM</h1>
+        <div class="sub-line"><span></span><p>DEPO MERKEZ</p><span></span></div>
+      </div>
+    </div>
+    <div class="gold-bar"></div>
+  </header>
+
+  <main class="app-content">
+
+    <section id="tab-ozet" class="tab-page active">
+      <div class="pill-row">
+        <button id="btn-tum-depolar" class="pill-btn active-green" onclick="secDepo('TÜM DEPOLAR')">🏭 TÜM DEPOLAR</button>
+        <select id="sel-ozet-depo" class="pill-select" onchange="secDepo(this.value)">
+          <option value="TÜM DEPOLAR">🏭 DEPO SEÇ ▾</option>
+        </select>
+      </div>
+
+      <div class="net-card">
+        <span id="lbl-ozet-baslik">GÜNCEL NET STOK (TÜM DEPOLAR):</span>
+        <strong id="lbl-net-stok">0 Kg</strong>
+      </div>
+
+      <div class="grid-2">
+        <div class="stat-box">
+          <span>🚚 Dönem Geliş:</span>
+          <strong id="lbl-donem-giris" class="txt-green">0 Kg</strong>
+        </div>
+        <div class="stat-box">
+          <span>🚚 Dönem Gidiş:</span>
+          <strong id="lbl-donem-cikis" class="txt-red">0 Kg</strong>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <button id="btn-tum-urunler" class="pill-btn active-navy" onclick="secUrun('Tüm Ürünler')">📦 Tüm Ürünler</button>
+        <select id="sel-ozet-urun" class="pill-select amber-border" onchange="secUrun(this.value)">
+          <option value="Tüm Ürünler">🌾 ÜRÜN SEÇ ▾</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-card">
+          <label>Başlangıç Tarihi</label>
+          <input type="date" id="ozet-baslangic" onchange="filtreOzet()" />
+        </div>
+        <div class="input-card">
+          <label>Bitiş Tarihi</label>
+          <input type="date" id="ozet-bitis" onchange="filtreOzet()" />
+        </div>
+      </div>
+
+      <div class="section-head">
+        <span id="lbl-son-baslik">SON HAREKETLER (0 Kayıt)</span>
+        <button class="refresh-mini" onclick="verileriYukle()">🔄 Yenile</button>
+      </div>
+      <div id="ozet-liste" class="card-list"></div>
+    </section>
+
+    <section id="tab-silolar" class="tab-page">
+      <div class="net-card compact">
+        <span>TÜM SİLOLAR TOPLAM STOK:</span>
+        <strong id="lbl-silo-genel">0 Kg (0.0 Ton)</strong>
+      </div>
+      <div id="silo-liste" class="card-list"></div>
+          <section id="tab-islem" class="tab-page">
+      <div class="form-group">
+        <label>🏭 Depo Seçimi</label>
+        <select id="islem-depo" onchange="kontrolDepoKilit()"></select>
+      </div>
+
+      <div class="form-group">
+        <label>📦 Ürün Seçimi</label>
+        <select id="islem-urun"></select>
+        <div id="lbl-kilit-uyari" class="lock-banner hidden"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-card">
+          <label>⚖️ Miktar (Kg)</label>
+          <input type="number" id="islem-miktar" placeholder="Örn: 25000" inputmode="decimal" />
+        </div>
+        <div class="input-card">
+          <label>💧 Nem (%)</label>
+          <input type="number" id="islem-nem" placeholder="Örn: 13.5" step="0.1" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-card">
+          <label>🪪 Araç Plakası</label>
+          <input type="text" id="islem-plaka" placeholder="42 ABC 123" />
+        </div>
+        <div class="input-card">
+          <label>🚚 Geldiği / Gittiği Yer</label>
+          <input type="text" id="islem-yer" placeholder="İlçe / Tarla / Fabrika" />
+        </div>
+      </div>
+
+      <div class="input-card">
+        <label>📝 Firma / Açıklama / Not</label>
+        <input type="text" id="islem-not" placeholder="Firma adı veya not..." />
+      </div>
+
+      <div class="input-card">
+        <label>👤 İşlemi Yapan Yetkili</label>
+        <input type="text" id="islem-yetkili" placeholder="Ad Soyad" />
+      </div>
+
+      <button class="action-btn btn-giris" onclick="kaydetHareket('GİRİŞ')">💾 STOK GELİŞ KAYDET (+)</button>
+      <button class="action-btn btn-cikis" onclick="kaydetHareket('ÇIKIŞ')">💾 STOK GİDİŞ / SEVK KAYDET (-)</button>
+    </section>
+
+    <section id="tab-hareketler" class="tab-page">
+      <div class="grid-2">
+        <div class="input-card">
+          <label>Başlangıç Tarihi</label>
+          <input type="date" id="har-baslangic" onchange="filtreHareketler()" />
+        </div>
+        <div class="input-card">
+          <label>Bitiş Tarihi</label>
+          <input type="date" id="har-bitis" onchange="filtreHareketler()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-card">
+          <label>🏭 Depo Seç</label>
+          <select id="har-depo" onchange="filtreHareketler()"></select>
+        </div>
+        <div class="input-card">
+          <label>📦 Ürün Seç</label>
+          <select id="har-urun" onchange="filtreHareketler()"></select>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <button id="f-tumu" class="seg-btn active-navy" onclick="secTur('TÜMÜ')">Tümü</button>
+        <button id="f-giris" class="seg-btn soft-green" onclick="secTur('GİRİŞ')">🚚 Geliş</button>
+        <button id="f-cikis" class="seg-btn soft-red" onclick="secTur('ÇIKIŞ')">🚚 Gidiş</button>
+      </div>
+
+      <div id="hareketler-liste" class="card-list"></div>
+
+      <div class="bottom-summary">
+        <div><span>TOPLAM GELİŞ</span><strong id="har-top-giris" class="txt-light-green">0 Kg</strong></div>
+        <div><span>TOPLAM GİDİŞ</span><strong id="har-top-cikis" class="txt-light-red">0 Kg</strong></div>
+      </div>
+    </section>
+
+    <section id="tab-rapor" class="tab-page">
+      <div class="report-card">
+        <h3>📄 HAREKET RAPORU (PDF / YAZDIR)</h3>
+        <div class="grid-2">
+          <div class="input-card">
+            <label>Başlangıç</label>
+            <input type="date" id="rap-baslangic" />
+          </div>
+          <div class="input-card">
+            <label>Bitiş</label>
+            <input type="date" id="rap-bitis" />
+          </div>
+        </div>
+        <button class="action-btn btn-red" onclick="yazdirHareketPdf()">📥 HAREKET PDF İNDİR &amp; AÇ</button>
+      </div>
+
+      <div class="report-card">
+        <h3>🏭 ANLIK SİLO DOLULUK RAPORU</h3>
+        <p class="muted">Tüm depoların kubbeli canlı doluluk görselleri, Ton/Kg ve kapasite bilgileriyle raporlanır.</p>
+        <button class="action-btn btn-green" onclick="yazdirSiloPdf()">📄 SİLO PDF İNDİR &amp; AÇ</button>
+      </div>
+
+      <div class="report-card">
+        <h3>📊 EXCEL (CSV) &amp; WHATSAPP ÖZET</h3>
+        <button class="action-btn btn-navy" onclick="indirCsv()">📊 EXCEL (CSV) YEDEK İNDİR</button>
+        <button class="action-btn btn-teal" onclick="paylasWhatsapp()">💬 WHATSAPP ÖZET PAYLAŞ</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="gecSekme('ozet', this)"><span>📊</span>Özet</button>
+    <button class="nav-btn" onclick="gecSekme('silolar', this)"><span>🏭</span>Silolar</button>
+    <button class="nav-btn" onclick="gecSekme('islem', this)"><span>➕</span>İşlem</button>
+    <button class="nav-btn" onclick="gecSekme('hareketler', this)"><span>📋</span>Hareketler</button>
+    <button class="nav-btn" onclick="gecSekme('rapor', this)"><span>📄</span>Rapor</button>
+  </nav>
+
+  <script src="./app.js"></script>
+</body>
+</html>
+
+    </section>
