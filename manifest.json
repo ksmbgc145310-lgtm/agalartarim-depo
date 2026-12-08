@@ -1,0 +1,9 @@
+{
+  "name": "Agalar Tarım Depo Merkez",
+  "short_name": "Agalar Depo",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D2137",
+  "theme_color": "#0D2137",
+  "orientation": "portrait"
+}
