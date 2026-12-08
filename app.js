@@ -313,19 +313,114 @@ function filtreHareketler() {
 }
 
 function yazdirSiloPdf() {
+  const topKap = DEPOLAR.reduce((s, d) => s + d.kap, 0);
+  const topMev = DEPOLAR.reduce((s, d) => { const st = depoNetStok(d.ad); return s + (st ? st.net : 0); }, 0);
+  const genelOran = topKap > 0 ? ((topMev / topKap) * 100).toFixed(1) : "0.0";
+
+  const kartlar = DEPOLAR.map(d => {
+    const st = depoNetStok(d.ad);
+    const m = st ? st.net : 0;
+    const oran = Math.min(100, Math.max(0, (m / d.kap) * 100));
+    const ayak = oran <= 0 ? "#546E7A" : oran <= 30 ? "#2563EB" : oran <= 60 ? "#78350F" : oran <= 85 ? "#15803D" : "#B91C1C";
+    const tahil = !st ? "transparent" : st.urun.includes("MISIR") ? "#E59A24" : st.urun.includes("ARPA") ? "#9CB83B" : "#DFA53A";
+
+    return `
+      <div class="card ${m > 0 ? "dolu" : ""}">
+        <div class="silo">
+          <div class="cap"></div><div class="dome"></div>
+          <div class="tank">
+            <div class="ladder"></div>
+            <div class="win"><div class="grain" style="height:${oran}%;background:${tahil}"></div></div>
+            <span class="pct">${m <= 0 ? "BOŞ" : "%" + Math.round(oran)}</span>
+          </div>
+          <div class="ring" style="background:${ayak}"></div>
+          <div class="legs"><span style="background:${ayak}"></span><span style="background:${ayak}"></span><span style="background:${ayak}"></span></div>
+        </div>
+        <div class="info">
+          <div class="row"><b>${d.ad}</b><span>${m <= 0 ? "BOŞ" : "%" + Math.round(oran) + " Dolu"}</span></div>
+          <div class="prod">${st ? urunIkon(st.urun) + " " + st.urun : "BOŞ SİLO"}</div>
+          <div class="kg">${formatKg(m)} (${(m/1000).toFixed(1)} Ton)</div>
+          <div class="sub">Kapasite: ${(d.kap/1000).toLocaleString("tr-TR")} Ton | Boş: ${((d.kap-m)/1000).toFixed(1)} Ton</div>
+        </div>
+      </div>`;
+  }).join("");
+
   const w = window.open("", "_blank");
-  w.document.write(`<html><head><title>Agalar Tarım Silo Raporu</title><style>body{font-family:sans-serif;padding:20px}h2{background:#0D2137;color:#fff;padding:12px}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{border:1px solid #ccc;padding:8px;text-align:left}</style></head><body><h2>AGALAR TARIM - ANLIK SİLO DOLULUK RAPORU (${new Date().toLocaleString("tr-TR")})</h2><table><tr><th>Depo</th><th>Ürün</th><th>Mevcut</th><th>Kapasite</th><th>Doluluk</th></tr>${DEPOLAR.map(d => { const st = depoNetStok(d.ad); const m = st ? st.net : 0; return `<tr><td><b>${d.ad}</b></td><td>${st ? st.urun : "BOŞ"}</td><td>${formatKg(m)}</td><td>${(d.kap/1000)} Ton</td><td>%${Math.round((m/d.kap)*100)}</td></tr>`; }).join("")}</table><script>window.print();</script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>Agalar Tarım Silo Durum Raporu</title><style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+    body{padding:18px;background:#fff;color:#0D2137}
+    .banner{background:#0D2137;color:#fff;padding:14px 18px;border-bottom:4px solid #D9A721;display:flex;justify-content:space-between;align-items:center}
+    .banner h2{font-size:18px} .banner p{font-size:11px;color:#CBD5E1;margin-top:2px}
+    .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+    .st{padding:10px;border-radius:8px;border:1px solid #CBD5E1} .st span{font-size:10px;font-weight:700;display:block} .st strong{font-size:14px}
+    .g{background:#E8F5E9;border-color:#A5D6A7;color:#1B5E20} .b{background:#EEF2F6;color:#0D2137} .a{background:#FFF8E1;border-color:#FFE082;color:#B45309}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .card{border:1.5px solid #CBD5E1;border-radius:10px;padding:10px;display:flex;gap:12px;align-items:center;page-break-inside:avoid}
+    .card.dolu{border-color:#135D38}
+    .silo{width:54px;display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+    .cap{width:10px;height:3px;background:#607D8B}
+    .dome{width:50px;height:10px;border-radius:50% 50% 0 0;background:linear-gradient(90deg,#90A4AE,#ECEFF1 35%,#78909C);border:1px solid #455A64}
+    .tank{width:50px;height:58px;background:linear-gradient(90deg,#8FA3AD,#F5F7F8 28%,#CFD8DC 62%,#607D8B);border:1px solid #455A64;position:relative;display:flex;justify-content:center;align-items:center}
+    .ladder{position:absolute;right:3px;top:2px;bottom:2px;width:4px;border-left:1px solid #37474F;border-right:1px solid #37474F}
+    .win{width:22px;height:46px;background:#263238;border:1.5px solid #1C2428;border-radius:3px;display:flex;align-items:flex-end;margin-right:3px;overflow:hidden}
+    .grain{width:100%}
+    .pct{position:absolute;bottom:1px;background:#0D2137;color:#fff;font-size:8px;font-weight:700;padding:1px 4px;border-radius:4px}
+    .ring{width:50px;height:3px}
+    .legs{width:46px;height:10px;display:flex;justify-content:space-between} .legs span{width:2.5px;height:100%}
+    .info{flex:1;font-size:11px} .row{display:flex;justify-content:space-between;font-size:13px} .prod{color:#B45309;font-weight:700;margin:2px 0} .kg{font-weight:800;font-size:12.5px;color:#135D38} .sub{color:#64748B;font-size:10px;margin-top:2px}
+  </style></head><body>
+    <div class="banner"><div><h2>🌾 AGALAR TARIM DEPO MERKEZ</h2><p>ANLIK SİLO & DEPO DOLULUK DURUM RAPORU</p></div><div><b>${new Date().toLocaleString("tr-TR")}</b></div></div>
+    <div class="stats">
+      <div class="st g"><span>TOPLAM MEVCUT STOK</span><strong>${formatKg(topMev)} (${(topMev/1000).toFixed(1)} Ton)</strong></div>
+      <div class="st b"><span>TOPLAM DEPO KAPASİTESİ</span><strong>${(topKap/1000).toLocaleString("tr-TR")} Ton</strong></div>
+      <div class="st a"><span>GENEL DOLULUK ORANI</span><strong>%${genelOran} Dolu</strong></div>
+    </div>
+    <div class="grid">${kartlar}</div>
+    <script>setTimeout(()=>window.print(),300);</script>
+  </body></html>`);
   w.document.close();
 }
-
 function yazdirHareketPdf() {
   const bas = document.getElementById("rap-baslangic").value;
   const bit = document.getElementById("rap-bitis").value;
   const liste = tumHareketler.filter(x => { const g = (x.Tarih || "").slice(0, 10); return (!bas || g >= bas) && (!bit || g <= bit); });
+  const girisler = liste.filter(x => x.IslemTuru === "GİRİŞ");
+  const cikislar = liste.filter(x => x.IslemTuru === "ÇIKIŞ");
+  const topG = girisler.reduce((s, x) => s + Number(x.MiktarKg), 0);
+  const topC = cikislar.reduce((s, x) => s + Number(x.MiktarKg), 0);
+  const net = topG - topC;
+
+  const tablo = (baslik, renk, kayitlar, toplam) => `
+    <div class="sec-bar" style="background:${renk}">${baslik} (${kayitlar.length} İşlem — Toplam: ${formatKg(toplam)})</div>
+    <table><tr><th>Tarih</th><th>Depo</th><th>Ürün Cinsi</th><th>Miktar</th><th>Nem</th><th>Plaka & Geldiği/Gittiği Yer</th></tr>
+    ${kayitlar.length === 0 ? `<tr><td colspan="6" style="text-align:center;color:#64748B">Kayıt bulunmamaktadır.</td></tr>` :
+      kayitlar.map(k => `<tr><td>${formatTarih(k.Tarih)}</td><td><b>${k.DepoAdi}</b></td><td>${k.UrunAdi}</td><td style="color:${renk};font-weight:700">${formatKg(k.MiktarKg)}</td><td>%${Number(k.NemOrani||0).toFixed(1)}</td><td>${k.Plaka||"-"} - ${k.GelinenGidilenYer||"-"} (${k.FirmaNot||"-"})</td></tr>`).join("")}
+    </table>`;
+
   const w = window.open("", "_blank");
-  w.document.write(`<html><head><title>Hareket Raporu</title><style>body{font-family:sans-serif;padding:20px}h2{background:#0D2137;color:#fff;padding:12px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ccc;padding:6px}</style></head><body><h2>AGALAR TARIM HAREKET RAPORU (${bas} - ${bit})</h2><table><tr><th>Tarih</th><th>Tür</th><th>Depo</th><th>Ürün</th><th>Miktar</th><th>Plaka / Yer</th></tr>${liste.map(k => `<tr><td>${formatTarih(k.Tarih)}</td><td>${k.IslemTuru}</td><td>${k.DepoAdi}</td><td>${k.UrunAdi}</td><td>${formatKg(k.MiktarKg)}</td><td>${k.Plaka || "-"} / ${k.GelinenGidilenYer || "-"}</td></tr>`).join("")}</table><script>window.print();</script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>Agalar Tarım Hareket Raporu</title><style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+    body{padding:18px;color:#0D2137}
+    .banner{background:#0D2137;color:#fff;padding:14px 18px;border-bottom:4px solid #D9A721;display:flex;justify-content:space-between;align-items:center}
+    .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+    .st{padding:10px;border-radius:8px;border-left:5px solid} .st span{font-size:10px;font-weight:700;display:block} .st strong{font-size:15px}
+    .g{background:#E8F5E9;border-color:#1E8E3E;color:#1B5E20} .r{background:#FFEBEE;border-color:#C5221F;color:#B71C1C} .b{background:#EEF2F6;border-color:#0D2137;color:#0D2137}
+    .sec-bar{color:#fff;padding:8px 12px;font-size:12px;font-weight:700;margin-top:14px;border-radius:6px 6px 0 0}
+    table{width:100%;border-collapse:collapse;font-size:11px} th{background:#E2E8F0;text-align:left;padding:7px;border:1px solid #CBD5E1} td{padding:6px 7px;border:1px solid #CBD5E1} tr:nth-child(even){background:#F8FAFC}
+  </style></head><body>
+    <div class="banner"><div><h2>🌾 AGALAR TARIM DEPO MERKEZ</h2><p style="font-size:11px;color:#CBD5E1">STOK GELİŞ / GİDİŞ HAREKET RAPORU</p></div><div style="text-align:right;font-size:11px"><b>Dönem: ${bas} / ${bit}</b><br>${new Date().toLocaleString("tr-TR")}</div></div>
+    <div class="stats">
+      <div class="st g"><span>TOPLAM GELİŞ (${girisler.length})</span><strong>+${formatKg(topG)}</strong></div>
+      <div class="st r"><span>TOPLAM GİDİŞ (${cikislar.length})</span><strong>-${formatKg(topC)}</strong></div>
+      <div class="st b"><span>DÖNEM NET FARKI</span><strong>${net >= 0 ? "+" : ""}${formatKg(net)}</strong></div>
+    </div>
+    ${tablo("1. STOK GELİŞ (GİRİŞ) HAREKETLERİ", "#1E8E3E", girisler, topG)}
+    ${tablo("2. STOK GİDİŞ (ÇIKIŞ) HAREKETLERİ", "#C5221F", cikislar, topC)}
+    <script>setTimeout(()=>window.print(),300);</script>
+  </body></html>`);
   w.document.close();
 }
+
 
 function indirCsv() {
   let csv = "\uFEFFTarih;Islem;Depo;Urun;Miktar(Kg);Nem(%);Plaka;Yer;Not;Yetkili\n";
